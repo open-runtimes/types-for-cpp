@@ -7,6 +7,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <memory>
 #include <sstream>
 #include <string>
 
@@ -47,10 +48,17 @@ public:
         id = headerId;
       }
 
-      streamLogs = std::make_shared<std::ofstream>(
-          "/mnt/logs/" + id + "_logs.log", std::ios_base::app);
-      streamErrors = std::make_shared<std::ofstream>(
-          "/mnt/logs/" + id + "_errors.log", std::ios_base::app);
+      std::string logsDirectory = "/mnt/logs";
+      if (std::getenv("OPEN_RUNTIMES_LOGS_DIRECTORY") != nullptr) {
+        logsDirectory = std::getenv("OPEN_RUNTIMES_LOGS_DIRECTORY");
+      }
+
+      if (!logsDirectory.empty()) {
+        streamLogs = std::make_shared<std::ofstream>(
+            logsDirectory + "/" + id + "_logs.log", std::ios_base::app);
+        streamErrors = std::make_shared<std::ofstream>(
+            logsDirectory + "/" + id + "_errors.log", std::ios_base::app);
+      }
     }
   }
 
@@ -82,7 +90,9 @@ public:
     }
 
     try {
-      *(stream) << (truncatedMessage + "\n");
+      if (stream) {
+        *(stream) << (truncatedMessage + "\n");
+      }
     } catch (const std::exception &e) {
       // Silently fail to prevent 500 errors in runtime
       // Log write failures should not crash the runtime
@@ -96,8 +106,10 @@ public:
 
     enabled = false;
 
-    streamLogs->close();
-    streamErrors->close();
+    if (streamLogs) {
+      streamLogs->close();
+      streamErrors->close();
+    }
   }
 
   void overrideNativeLogs() {

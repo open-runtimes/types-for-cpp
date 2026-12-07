@@ -2,6 +2,7 @@
 #define OPENRUNTIMES_RUNTIMEREQUEST_H
 
 #include <any>
+#include <drogon/HttpRequest.h>
 #include <json/value.h>
 #include <string>
 #include <vector>
@@ -22,6 +23,8 @@ struct RuntimeRequest {
   std::string bodyText;
   Json::Value bodyJson;
   std::string url;
+  // The underlying Drogon request, see context.req.raw
+  drogon::HttpRequestPtr raw;
 };
 } // namespace runtime
 #endif // OPENRUNTIMES_RUNTIMEREQUEST_H
